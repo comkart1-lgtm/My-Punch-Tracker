@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Punch • Track Your Week</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500&display=swap');
+        
+        :root {
+            --tw-color-primary: #00d4ff;
+        }
+        
+        * {
+            transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 150ms;
+        }
+        
+        .card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+        
+        .time-input {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        
+        .header-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .time-group {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .time-group input {
+            flex: 1;
+        }
+        
+        .time-group select {
+            width: 80px;
+            background-color: rgb(39 39 42);
+            border: 1px solid rgb(63 63 70);
+            color: white;
+            border-radius: 16px;
+            padding: 0 12px;
+            font-size: 1.25rem;
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen pb-12">
+    <div class="max-w-6xl mx-auto px-6 pt-8">
+        <!-- Header -->
+        <div class="flex items-center justify-between mb-10">
+            <div class="flex items-center gap-x-3">
+                <div class="w-9 h-9 bg-cyan-400 rounded-2xl flex items-center justify-center text-zinc-950 font-bold text-2xl">⏰</div>
+                <h1 class="header-font text-4xl tracking-tighter">Punch</h1>
+            </div>
+            
+            <div class="flex items-center gap-x-8">
+                <div id="week-display" class="text-sm font-medium text-zinc-400 flex items-center gap-x-2">
+                    <span id="week-dates"></span>
+                </div>
+                
+                <div onclick="resetWeek()" 
+                     class="flex items-center gap-x-2 text-xs uppercase tracking-widest font-medium px-4 py-2 rounded-3xl bg-zinc-900 hover:bg-zinc-800 cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.058 11H1M12 3v2m0 16v2m9-9H15m-6 0a8 8 0 01-7.714-6.314" />
+                    </svg>
+                    CLEAR WEEK
+                </div>
+                
+                <div class="flex items-center gap-x-2 bg-zinc-900 rounded-3xl px-2 py-1">
+                    <div class="text-xs font-mono bg-emerald-400 text-emerald-950 px-3 py-1 rounded-3xl">LIVE</div>
+                    <div id="current-time" class="font-mono text-sm text-zinc-400"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="bg-zinc-900 rounded-3xl p-8 mb-10">
+            <div class="flex justify-between items-baseline mb-3">
+                <div>
+                    <span class="text-sm uppercase tracking-[1px] text-zinc-400">Weekly Target</span>
+                    <h2 class="text-3xl font-medium">48 hours <span class="text-zinc-400">45 minutes</span></h2>
+                </div>
+                
+                <div class="text-right">
+                    <div id="total-hours" class="text-6xl font-medium font-mono tabular-nums">00:00</div>
+                    <div id="completion-status" class="text-sm font-medium mt-1 flex items-center justify-end gap-x-1"></div>
+                </div>
+            </div>
+            
+            <div class="h-3 bg-zinc-800 rounded-3xl overflow-hidden">
+                <div id="progress-bar" class="h-3 bg-gradient-to-r from-cyan-400 to-violet-400 rounded-3xl w-0"></div>
+            </div>
+            
+            <div class="flex justify-between text-xs text-zinc-400 mt-2 font-medium">
+                <div>0h</div>
+                <div>48h 45m</div>
+            </div>
+        </div>
+
+        <!-- Quick Punch Today -->
+        <div id="quick-punch" class="mb-10 hidden">
+            <div class="bg-gradient-to-r from-zinc-900 to-zinc-800 border border-zinc-700 rounded-3xl p-6 flex items-center gap-x-6">
+                <div class="flex-1">
+                    <div class="flex items-center gap-x-3">
+                        <span class="text-emerald-400 text-xl">📍</span>
+                        <div>
+                            <span id="today-name" class="font-medium"></span>
+                            <span id="today-date" class="text-zinc-400 ml-3 text-sm font-mono"></span>
+                        </div>
+                    </div>
+                    <p class="text-zinc-400 mt-1 text-sm">Quick punch for today • Updates instantly</p>
+                </div>
+                
+                <button onclick="quickPunch('in')" 
+                        class="px-8 py-4 bg-white text-zinc-950 rounded-3xl font-semibold flex items-center gap-x-3 hover:scale-105 active:scale-95">
+                    PUNCH IN
+                </button>
+                
+                <button onclick="quickPunch('out')" 
+                        class="px-8 py-4 bg-white text-zinc-950 rounded-3xl font-semibold flex items-center gap-x-3 hover:scale-105 active:scale-95">
+                    PUNCH OUT
+                </button>
+                
+                <div class="text-xs font-mono text-zinc-400 leading-tight">
+                    Current time<br>
+                    <span id="quick-time" class="text-3xl text-white font-medium"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Days Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-6" id="days-grid"></div>
+
+        <div class="mt-12 text-center text-xs text-zinc-500 font-mono">
+            All data saved in your browser • Works offline • Respects every rule you set
+        </div>
+    </div>
+
+    <script>
+        let punchData = {}
+        let currentDays = []
+        let mondayDate = null
+
+        const RULES = {
+            MIN_IN: 7 * 60,
+            MIN_OUT: 16 * 60,
+            MAX_OUT: 22 * 60,
+            MAX_DAY_MINUTES: 12 * 60,
+            REQUIRED_START: 10 * 60,
+            REQUIRED_END: 16 * 60
+        }
+
+        const WEEK_TARGET_MINUTES = 48 * 60 + 45
+
+        // Convert "HH:MM AM/PM" to minutes past midnight
+        function timeToMinutes(timeStr) {
+            if (!timeStr) return null;
+            const [time, period] = timeStr.split(' ');
+            let [hours, minutes] = time.split(':').map(Number);
+            if (period === 'PM' && hours !== 12) hours += 12;
+            if (period === 'AM' && hours === 12) hours = 0;
+            return hours * 60 + minutes;
+        }
+
+        // Convert minutes to "HH:MM AM/PM"
+        function minutesTo12Hour(minutes) {
+            if (minutes === null || minutes < 0) return '';
+            let hours = Math.floor(minutes / 60);
+            const mins = Math.floor(minutes % 60);
+            const period = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12 || 12;
+            return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')} ${period}`;
+        }
+
+        function minutesToDisplay(minutes) {
+            if (minutes === null || minutes < 0) return '00:00';
+            const h = Math.floor(minutes / 60);
+            const m = Math.floor(minutes % 60);
+            return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
+        }
+
+        function calculateDay(dateStr, inTime, outTime) {
+            if (!inTime || !outTime) {
+                return { workedMinutes: 0, display: '00:00', valid: false, message: 'Enter both times', coversPresence: false, capped: false };
+            }
+
+            let inMin = timeToMinutes(inTime);
+            let originalOutMin = timeToMinutes(outTime);
+            let messages = [];
+            let isValid = true;
+            let capped = false;
+
+            if (inMin < RULES.MIN_IN) { messages.push('Cannot punch in before 7:00 AM'); isValid = false; }
+            if (originalOutMin < RULES.MIN_OUT) { messages.push('Cannot punch out before 4:00 PM'); isValid = false; }
+
+            if (!isValid) {
+                return { workedMinutes: 0, display: '00:00', valid: false, message: messages.join(' • '), coversPresence: false, capped: false };
+            }
+
+            let effectiveOutMin = Math.min(originalOutMin, RULES.MAX_OUT);
+            if (originalOutMin > RULES.MAX_OUT) {
+                messages.push('Auto-stopped at 10:00 PM');
+                capped = true;
+            }
+
+            let duration = Math.max(0, effectiveOutMin - inMin);
+            if (duration > RULES.MAX_DAY_MINUTES) {
+                duration = RULES.MAX_DAY_MINUTES;
+                messages.push('Capped at 12 hours');
+                capped = true;
+            }
+
+            const coversPresence = (inMin <= RULES.REQUIRED_START && originalOutMin >= RULES.REQUIRED_END);
+            if (!coversPresence) messages.push('Must cover 10:00 AM – 4:00 PM');
+
+            return {
+                workedMinutes: duration,
+                display: minutesToDisplay(duration),
+                valid: true,
+                message: messages.length ? messages.join(' • ') : '✅ All rules satisfied',
+                coversPresence: coversPresence,
+                capped: capped
+            };
+        }
+
+        function getCurrentWeek() {
+            const now = new Date();
+            const dayOfWeek = now.getDay();
+            const monday = new Date(now);
+            monday.setDate(monday.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
+            monday.setHours(0, 0, 0, 0);
+
+            const days = [];
+            const names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+
+            for (let i = 0; i < 5; i++) {
+                const date = new Date(monday);
+                date.setDate(monday.getDate() + i);
+                days.push({
+                    name: names[i],
+                    dateStr: date.toISOString().split('T')[0],
+                    displayDate: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+                });
+            }
+            return { days, monday };
+        }
+
+        function renderDays() {
+            const grid = document.getElementById('days-grid');
+            grid.innerHTML = '';
+
+            currentDays.forEach(day => {
+                const data = punchData[day.dateStr] || { in: '', out: '' };
+                const calc = calculateDay(day.dateStr, data.in, data.out);
+
+                const inParts = data.in ? data.in.split(' ') : ['', 'AM'];
+                const outParts = data.out ? data.out.split(' ') : ['', 'AM'];
+
+                const cardHTML = `
+                <div class="card bg-zinc-900 border ${calc.valid ? 'border-zinc-700' : 'border-red-400/30'} rounded-3xl p-6 flex flex-col h-full">
+                    <div class="flex justify-between items-start mb-6">
+                        <div>
+                            <div class="font-semibold text-xl">${day.name}</div>
+                            <div class="text-zinc-400 text-sm font-mono">${day.displayDate}</div>
+                        </div>
+                        <div class="px-3 py-1 text-xs font-medium rounded-3xl ${calc.valid ? 'bg-emerald-300 text-emerald-950' : 'bg-red-300 text-red-950'}">
+                            ${calc.valid ? 'VALID' : 'INVALID'}
+                        </div>
+                    </div>
+                    
+                    <!-- Punch In -->
+                    <div class="mb-5">
+                        <label class="text-xs uppercase tracking-widest text-zinc-400 block mb-1">Punch In</label>
+                        <div class="time-group">
+                            <input type="text" 
+                                   id="in-time-${day.dateStr}"
+                                   value="${inParts[0]}" 
+                                   placeholder="09:00"
+                                   maxlength="5"
+                                   oninput="formatTimeInput(this)"
+                                   onchange="updateDay('${day.dateStr}', 'in', this.value, document.getElementById('in-ampm-${day.dateStr}').value)"
+                                   class="time-input bg-zinc-800 text-white rounded-2xl px-4 py-4 text-2xl focus:outline-none focus:ring-2 focus:ring-cyan-400 w-full">
+                            <select id="in-ampm-${day.dateStr}" 
+                                    onchange="updateDay('${day.dateStr}', 'in', document.getElementById('in-time-${day.dateStr}').value, this.value)"
+                                    class="text-2xl">
+                                <option value="AM" ${inParts[1] === 'AM' ? 'selected' : ''}>AM</option>
+                                <option value="PM" ${inParts[1] === 'PM' ? 'selected' : ''}>PM</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Punch Out -->
+                    <div class="mb-6">
+                        <label class="text-xs uppercase tracking-widest text-zinc-400 block mb-1">Punch Out</label>
+                        <div class="time-group">
+                            <input type="text" 
+                                   id="out-time-${day.dateStr}"
+                                   value="${outParts[0]}" 
+                                   placeholder="05:30"
+                                   maxlength="5"
+                                   oninput="formatTimeInput(this)"
+                                   onchange="updateDay('${day.dateStr}', 'out', this.value, document.getElementById('out-ampm-${day.dateStr}').value)"
+                                   class="time-input bg-zinc-800 text-white rounded-2xl px-4 py-4 text-2xl focus:outline-none focus:ring-2 focus:ring-cyan-400 w-full">
+                            <select id="out-ampm-${day.dateStr}" 
+                                    onchange="updateDay('${day.dateStr}', 'out', document.getElementById('out-time-${day.dateStr}').value, this.value)"
+                                    class="text-2xl">
+                                <option value="AM" ${outParts[1] === 'AM' ? 'selected' : ''}>AM</option>
+                                <option value="PM" ${outParts[1] === 'PM' ? 'selected' : ''}>PM</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-auto">
+                        <div class="flex justify-between text-sm mb-2">
+                            <span class="text-zinc-400">Hours worked</span>
+                            <span class="font-mono text-3xl font-medium">${calc.display}</span>
+                        </div>
+                        <div class="text-[10px] leading-tight text-zinc-400 font-medium bg-zinc-800 rounded-2xl p-3">
+                            ${calc.message}
+                        </div>
+                        ${!calc.coversPresence ? `<div class="mt-3 text-amber-400 text-xs flex items-center gap-x-1">⚠️ Missing mandatory 10 AM – 4 PM presence</div>` : ''}
+                        ${calc.capped ? `<div class="mt-2 text-cyan-400 text-xs flex items-center gap-x-1">⚡ Rule applied: capped</div>` : ''}
+                    </div>
+                </div>`;
+
+                grid.innerHTML += cardHTML;
+            });
+        }
+
+        // Auto-format time input (adds colon)
+        function formatTimeInput(input) {
+            let val = input.value.replace(/[^0-9]/g, '');
+            if (val.length > 2) {
+                val = val.substring(0, 2) + ':' + val.substring(2, 4);
+            }
+            input.value = val;
+        }
+
+        function updateDay(dateStr, field, timePart, ampm) {
+            if (!punchData[dateStr]) punchData[dateStr] = {};
+            
+            if (timePart && timePart.length >= 4) {
+                punchData[dateStr][field] = `${timePart} ${ampm}`;
+            } else {
+                punchData[dateStr][field] = '';
+            }
+
+            localStorage.setItem('punch-tracker-data', JSON.stringify(punchData));
+            renderDays();
+            updateTotalAndProgress();
+        }
+
+        function quickPunch(type) {
+            const now = new Date();
+            const todayStr = now.toISOString().split('T')[0];
+
+            if (!currentDays.some(d => d.dateStr === todayStr)) {
+                alert("Today is not a working day (Mon–Fri only)");
+                return;
+            }
+
+            let hours = now.getHours();
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            const period = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12 || 12;
+
+            const currentTimeStr = `${hours.toString().padStart(2, '0')}:${minutes} ${period}`;
+
+            if (!punchData[todayStr]) punchData[todayStr] = {};
+            punchData[todayStr][type] = currentTimeStr;
+
+            localStorage.setItem('punch-tracker-data', JSON.stringify(punchData));
+            renderDays();
+            updateTotalAndProgress();
+        }
+
+        function updateTotalAndProgress() {
+            let totalMinutes = 0;
+            currentDays.forEach(day => {
+                const data = punchData[day.dateStr] || {};
+                const calc = calculateDay(day.dateStr, data.in, data.out);
+                totalMinutes += calc.workedMinutes;
+            });
+
+            document.getElementById('total-hours').textContent = minutesToDisplay(totalMinutes);
+
+            const percentage = Math.min(100, Math.floor((totalMinutes / WEEK_TARGET_MINUTES) * 100));
+            document.getElementById('progress-bar').style.width = `${percentage}%`;
+
+            const statusEl = document.getElementById('completion-status');
+            if (totalMinutes >= WEEK_TARGET_MINUTES) {
+                statusEl.innerHTML = `<span class="px-4 py-1 bg-emerald-300 text-emerald-950 rounded-3xl text-sm font-semibold">✓ WEEK COMPLETE</span>`;
+            } else {
+                const remaining = WEEK_TARGET_MINUTES - totalMinutes;
+                const remHours = Math.floor(remaining / 60);
+                const remMins = remaining % 60;
+                statusEl.innerHTML = `<span class="text-amber-400">${remHours}h ${remMins}m remaining</span>`;
+            }
+        }
+
+        function resetWeek() {
+            if (confirm('Clear ALL punch data for this week?')) {
+                punchData = {};
+                localStorage.setItem('punch-tracker-data', JSON.stringify(punchData));
+                renderDays();
+                updateTotalAndProgress();
+            }
+        }
+
+        function startLiveClock() {
+            setInterval(() => {
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase();
+                document.getElementById('current-time').innerHTML = `${timeStr} <span class="text-[10px] text-zinc-500 ml-1">NOW</span>`;
+
+                const quickTimeEl = document.getElementById('quick-time');
+                if (quickTimeEl) quickTimeEl.textContent = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+            }, 1000);
+        }
+
+        function setupQuickPunch() {
+            const now = new Date();
+            const day = now.getDay();
+            if (day >= 1 && day <= 5) {
+                document.getElementById('quick-punch').classList.remove('hidden');
+                document.getElementById('today-name').textContent = ['','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][day];
+                document.getElementById('today-date').textContent = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            }
+        }
+
+        function init() {
+            const saved = localStorage.getItem('punch-tracker-data');
+            if (saved) punchData = JSON.parse(saved);
+
+            const week = getCurrentWeek();
+            currentDays = week.days;
+            mondayDate = week.monday;
+
+            const endDate = new Date(mondayDate);
+            endDate.setDate(endDate.getDate() + 4);
+            document.getElementById('week-dates').innerHTML = `
+                ${mondayDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – 
+                ${endDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                <span class="text-cyan-400 ml-2">●</span>
+            `;
+
+            renderDays();
+            updateTotalAndProgress();
+            setupQuickPunch();
+            startLiveClock();
+
+            console.log('%c✅ Punch tracker ready with AM/PM dropdowns', 'color:#00d4ff; font-family:monospace');
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
